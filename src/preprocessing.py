@@ -88,11 +88,12 @@ class PreprocessingPipeline:
         return self.classical_scaler.transform(df_clean[CLASSICAL_FEATURES].values)
 
     def transform_quantum(self, df: pd.DataFrame) -> np.ndarray:
-        """Transform features for 4-qubit Quantum VQC circuit."""
+        """Transform features for 4-qubit Quantum VQC circuit, strictly clipped to [0, pi]."""
         if not self.is_fitted:
             raise ValueError("PreprocessingPipeline is not fitted yet.")
         df_clean = clean_and_impute_dataframe(df)
-        return self.quantum_scaler.transform(df_clean[QUANTUM_FEATURES].values)
+        scaled = self.quantum_scaler.transform(df_clean[QUANTUM_FEATURES].values)
+        return np.clip(scaled, 0.0, np.pi)
 
     def fit_transform_datasets(self, df: pd.DataFrame, test_size: float = 0.25, random_state: int = 42
                                ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:

@@ -140,14 +140,21 @@ def init_db(db_path: str = DB_PATH) -> None:
         """)
         conn.commit()
 
-def seed_initial_data(db_path: str = DB_PATH) -> None:
-    """Seed sample flood data and resource inventory if tables are empty."""
+def seed_initial_data(db_path: str = DB_PATH, force: bool = False) -> None:
+    """Seed sample flood data and resource inventory if tables are empty, or if forced."""
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     flood_csv = os.path.join(base_dir, "data", "sample_flood_data.csv")
     res_csv = os.path.join(base_dir, "data", "sample_resource_inventory.csv")
     
     with get_connection(db_path) as conn:
         cursor = conn.cursor()
+        
+        if force:
+            cursor.execute("DELETE FROM observations;")
+            cursor.execute("DELETE FROM locations;")
+            cursor.execute("DELETE FROM resource_inventory;")
+            conn.commit()
+            
         cursor.execute("SELECT COUNT(*) FROM locations;")
         loc_count = cursor.fetchone()[0]
         
@@ -337,7 +344,7 @@ def get_run_allocations(run_id: int, db_path: str = DB_PATH) -> pd.DataFrame:
     """
     with get_connection(db_path) as conn:
         return pd.read_sql_query(query, conn, params=[run_id])
-        # Ensure the database schema and sample data are ready
+# Ensure the database schema and sample data are ready
 # whenever a Streamlit page imports this module.
 init_db()
 seed_initial_data()
